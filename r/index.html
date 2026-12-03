@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1D4F91">
+<title>라켓메이트 · 모임 참가 응답</title>
+<style>
+:root{--court:#1D4F91;--ball:#D4EF3A;--ink:#0F1C2E;--mut:#5A6A80;--bd:#E3E8F0;--bg:#F5F7FB;--bad:#C92A5A;--warn:#C2410C;--tint:#E7F0FF}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+header{background:var(--court);color:#fff;padding:18px 18px 22px}
+header .brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;opacity:.85}
+header .ball{width:18px;height:18px;border-radius:50%;background:var(--ball)}
+header h1{margin:8px 0 2px;font-size:22px;line-height:1.3}
+header p{margin:0;opacity:.85;font-size:14px}
+main{max-width:560px;margin:0 auto;padding:14px 14px 60px;display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:18px;padding:16px;box-shadow:0 3px 10px rgba(15,28,46,.05)}
+.card h2{margin:0 0 8px;font-size:17px}
+.info div{font-weight:600;line-height:1.7}
+.note{margin-top:10px;padding:12px;border-radius:12px;background:#EEF2F8;color:var(--mut);white-space:pre-wrap;font-size:14px}
+.chip{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--ball);color:#1A2400;margin-bottom:8px}
+.chip.closed{background:#EEF2F8;color:var(--mut)}
+input[type=text],input[type=search]{width:100%;min-height:48px;border:1px solid var(--bd);border-radius:12px;padding:0 14px;font-size:16px;background:#F8FAFD;color:var(--ink)}
+.names{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;max-height:300px;overflow:auto}
+button{font:inherit;cursor:pointer}
+.name{border:1px solid var(--bd);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;color:var(--ink)}
+.name.done{background:var(--tint);border-color:var(--tint)}
+.link{background:none;border:0;color:var(--court);font-weight:700;text-decoration:underline;padding:8px 0}
+.seg{display:flex;gap:8px;margin-top:8px}
+.seg button{flex:1;min-height:52px;border-radius:14px;border:1px solid var(--bd);background:#fff;font-size:17px;font-weight:700;color:var(--ink)}
+.seg button.on{background:var(--court);border-color:var(--court);color:#fff}
+.seg button.on.no{background:var(--mut);border-color:var(--mut)}
+.slots{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.slot{width:78px;padding:8px 0;border-radius:12px;border:1px solid var(--bd);background:#fff;text-align:center;color:var(--ink)}
+.slot b{display:block;font-size:13px}.slot small{font-size:12px;color:var(--mut)}
+.slot.off{background:#FFE4EC;border-color:var(--bad)}.slot.off b,.slot.off small{color:var(--bad)}
+.primary{width:100%;min-height:54px;margin-top:16px;border:0;border-radius:14px;background:var(--court);color:#fff;font-size:17px;font-weight:800}
+.primary:disabled{opacity:.6}
+.help{font-size:13px;color:var(--mut);margin-top:8px}
+.label{font-weight:800;margin-top:14px;font-size:15px}
+.err{color:var(--bad);font-weight:700;margin-top:10px}
+.ok{background:#ECF8EF;border-color:#CDEBD5}
+.who{display:flex;justify-content:space-between;align-items:center}
+.who b{font-size:18px}
+.goingList{font-size:14px;color:var(--mut);line-height:1.7}
+.app{margin-top:4px;font-size:13px;color:var(--mut)}
+footer{text-align:center;font-size:12px;color:var(--mut);padding:10px}
+footer a{color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="ball"></span><span id="brand">라켓메이트</span></div><h1 id="title">…</h1><p id="club"></p></header>
+<main id="main"><div class="card" id="loading">…</div></main>
+<footer><a href="https://play.google.com/store/apps/details?id=com.racketmate.app" rel="noopener" id="store">라켓메이트 앱 받기 (안드로이드)</a></footer>
+<script>
+(function(){
+'use strict';
+var API='https://twgvccjvouzzgnukosjr.supabase.co/rest/v1/rpc/';
+var KEY='sb_publishable_6e-0hn-8kidE0-JT59qafg_z4EMI7L7';
+var EN=!/^ko/i.test(navigator.language||'ko');
+var T={
+  load:['불러오는 중…','Loading…'],bad:['링크가 올바르지 않거나 삭제된 공지예요.','This link is not valid or the notice was deleted.'],
+  net:['연결이 불안정해요. 잠시 후 다시 시도해 주세요.','Connection problem. Please try again.'],
+  open:['응답 받는 중','Taking answers'],closed:['응답 마감','Answers closed'],done:['명단 확정','List confirmed'],
+  game:['한 게임 {m}분 · 타임 {n}개','{m} min per game · {n} rounds'],deadline:['응답 마감 {w}','Answer by {w}'],
+  going:['참가 {n}명','{n} going'],none:['아직 참가 응답이 없어요.','No one has answered yet.'],
+  whoQ:['누구세요?','Who are you?'],search:['이름 검색','Search your name'],guest:['명단에 이름이 없어요 (게스트)','My name is not on the list (guest)'],
+  gname:['이름','Name'],male:['남','M'],female:['여','F'],change:['다른 사람','Change'],
+  attend:['참가','Going'],decline:['불참','Not going'],offQ:['못 하는 타임이 있으면 눌러 주세요','Tap the rounds you cannot play'],
+  allOk:['모든 타임 가능','Available for all rounds'],offL:['{l} 불가','Cannot play {l}'],round:['{n}타임','R{n}'],
+  save:['응답 보내기','Send answer'],saving:['보내는 중…','Sending…'],saved:['응답을 보냈어요. 바꾸려면 다시 고르고 보내면 돼요.','Answer sent. You can change it and send again.'],
+  pick:['참가 여부를 골라 주세요.','Choose going or not going.'],allOff:['모든 타임이 안 되면 불참을 골라 주세요.','If you cannot play any round, choose not going.'],
+  gneed:['게스트 이름과 성별을 넣어 주세요.','Enter the guest name and gender.'],
+  appOnly:['앱에서 응답한 회원이에요. 앱에서 바꿔 주세요.','You answered in the app. Please change it in the app.'],
+  closedMsg:['응답이 마감되었어요. 바꿀 일이 있으면 운영진에게 말해 주세요.','Answers are closed. Please contact the organizers.'],
+  now:['지금 응답: {s}','Current answer: {s}'],
+  dow:[['일','월','화','수','목','금','토'],['Sun','Mon','Tue','Wed','Thu','Fri','Sat']],
+  store:['라켓메이트 앱 받기 (안드로이드)','Get the RacketMate app (Android)']
+};
+function L(k,v){var s=T[k][EN?1:0];if(v)for(var x in v)s=s.split('{'+x+'}').join(v[x]);return s}
+function el(tag,attrs,kids){var e=document.createElement(tag);if(attrs)for(var a in attrs){if(attrs[a]==null)continue;if(a==='class')e.className=attrs[a];else if(a==='text')e.textContent=attrs[a];else if(a.slice(0,2)==='on')e.addEventListener(a.slice(2),attrs[a]);else e.setAttribute(a,attrs[a])}
+  (kids||[]).forEach(function(k){if(k)e.appendChild(typeof k==='string'?document.createTextNode(k):k)});return e}
+function rpc(name,body){return fetch(API+name,{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify(body)})
+  .then(function(r){return r.json().catch(function(){return null}).then(function(j){if(!r.ok)throw new Error((j&&j.message)||L('net'));return j})})}
+function trErr(m){var map={'응답이 마감되었습니다.':'closedMsg','앱에서 응답한 회원은 앱에서 바꿔 주세요.':'appOnly','게스트 이름과 성별을 넣어 주세요.':'gneed','참가 여부를 골라 주세요.':'pick'};return map[m]?L(map[m]):m}
+
+document.documentElement.lang=EN?'en':'ko';
+document.getElementById('brand').textContent=EN?'RacketMate':'라켓메이트';
+document.getElementById('store').textContent=L('store');
+document.getElementById('loading').textContent=L('load');
+var token=(new URLSearchParams(location.search).get('t')||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+var main=document.getElementById('main');
+var G=null,me=null,choice='',off=[],msg='',err='',busy=false,q='';
+var memoKey='racketmate.rsvp.'+token;
+
+function load(){
+  if(token.length<10){fail(L('bad'));return}
+  rpc('gathering_by_token',{token:token}).then(function(g){
+    if(!g){fail(L('bad'));return}
+    G=g;document.title=(EN?'RacketMate · ':'라켓메이트 · ')+g.title;
+    try{var saved=JSON.parse(localStorage.getItem(memoKey)||'null');if(saved&&(saved.guest||G.people.some(function(p){return p.id===saved.id})))pickPerson(saved,true)}catch(e){}
+    render();
+  }).catch(function(e){fail(e.message)});
+}
+function fail(m){main.innerHTML='';main.appendChild(el('div',{class:'card'},[el('div',{class:'err',text:m})]));document.getElementById('title').textContent=EN?'RacketMate':'라켓메이트'}
+function answerOf(p){if(!G||!p)return null;return G.answers.filter(function(a){return p.guest?(a.guest&&a.guest.toLowerCase()===p.name.toLowerCase()):a.id===p.id})[0]||null}
+function pickPerson(p,quiet){me=p;var a=answerOf(p);choice=a?a.status:'';off=a?(a.off||[]).slice():[];msg='';err='';if(!quiet)render()}
+function fmtDate(d){var x=new Date(d+'T00:00:00');return EN?(T.dow[1][x.getDay()]+', '+x.toLocaleDateString('en',{month:'short',day:'numeric'})):((x.getMonth()+1)+'월 '+x.getDate()+'일 ('+T.dow[0][x.getDay()]+')')}
+function slotTime(k){var p=G.start.split(':'),m=(+p[0])*60+(+p[1])+k*G.game_minutes;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function offText(list){return list.length?L('offL',{l:list.map(function(k){return L('round',{n:k+1})}).join('·')}):L('allOk')}
+function nameOf(a){if(a.guest)return a.guest;var p=G.people.filter(function(x){return x.id===a.id})[0];return p?p.name:'?'}
+
+function render(){
+  document.getElementById('title').textContent=G.title;
+  document.getElementById('club').textContent=G.club;
+  main.innerHTML='';
+  var st=G.status==='confirmed'?['done','closed']:G.open?['open','']:['closed','closed'];
+  var info=el('div',{class:'card info'},[
+    el('span',{class:'chip '+st[1],text:L(st[0])}),
+    el('div',{text:'📅 '+fmtDate(G.date)+' '+G.start+'~'+G.end}),
+    el('div',{text:'⏱ '+L('game',{m:G.game_minutes,n:G.slots})}),
+    G.place?el('div',{text:'📍 '+G.place}):null,
+    G.deadline?el('div',{text:'⏰ '+L('deadline',{w:new Date(G.deadline).toLocaleString(EN?'en':'ko',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})})}):null,
+    G.note?el('div',{class:'note',text:G.note}):null
+  ]);
+  main.appendChild(info);
+
+  var going=G.answers.filter(function(a){return a.status==='attending'});
+  main.appendChild(el('div',{class:'card'},[el('h2',{text:L('going',{n:going.length})}),
+    el('div',{class:'goingList',text:going.length?going.map(nameOf).join(', '):L('none')})]));
+
+  var box=el('div',{class:'card'+(msg?' ok':'')});
+  if(!me){
+    box.appendChild(el('h2',{text:L('whoQ')}));
+    var input=el('input',{type:'search',placeholder:L('search'),value:q,autocomplete:'off'});
+    var list=el('div',{class:'names'});
+    var fill=function(){list.innerHTML='';var s=input.value.trim().toLowerCase();q=input.value;
+      G.people.filter(function(p){return !s||p.name.toLowerCase().indexOf(s)>=0}).forEach(function(p){
+        list.appendChild(el('button',{class:'name'+(answerOf(p)?' done':''),type:'button',text:p.name,onclick:function(){pickPerson({id:p.id,name:p.name})}}))})};
+    input.addEventListener('input',fill);fill();
+    box.appendChild(input);box.appendChild(list);
+    var gBox=el('div');var gOpen=false;
+    box.appendChild(el('button',{class:'link',type:'button',text:L('guest'),onclick:function(){gOpen=!gOpen;gBox.innerHTML='';if(!gOpen)return;
+      var gn=el('input',{type:'text',placeholder:L('gname'),maxlength:'30'}),gg='';
+      var seg=el('div',{class:'seg'});
+      [['M','male'],['F','female']].forEach(function(o){var b=el('button',{type:'button',text:L(o[1]),onclick:function(){gg=o[0];[].forEach.call(seg.children,function(c){c.classList.remove('on')});b.classList.add('on')}});seg.appendChild(b)});
+      var e2=el('div',{class:'err'});
+      gBox.appendChild(gn);gBox.appendChild(seg);gBox.appendChild(e2);
+      gBox.appendChild(el('button',{class:'primary',type:'button',text:'OK',onclick:function(){var n=gn.value.trim().replace(/\s+/g,' ');if(!n||!gg){e2.textContent=L('gneed');return}pickPerson({guest:true,name:n,gender:gg})}}));
+    }}));
+    box.appendChild(gBox);
+    main.appendChild(box);return;
+  }
+  var a=answerOf(me);
+  box.appendChild(el('div',{class:'who'},[el('b',{text:me.name+(me.guest?' ('+(EN?'guest':'게스트')+')':'')}),
+    el('button',{class:'link',type:'button',text:L('change'),onclick:function(){me=null;localStorage.removeItem(memoKey);render()}})]));
+  if(a)box.appendChild(el('div',{class:'app',text:L('now',{s:(a.status==='attending'?L('attend')+' · '+offText(a.off||[]):L('decline'))})}));
+  if(a&&a.app){box.appendChild(el('div',{class:'err',text:L('appOnly')}));main.appendChild(box);return}
+  if(!G.open){box.appendChild(el('div',{class:'err',text:L('closedMsg')}));main.appendChild(box);return}
+  var seg=el('div',{class:'seg'});
+  [['attending','attend',''],['declined','decline',' no']].forEach(function(o){seg.appendChild(el('button',{type:'button',class:(choice===o[0]?'on':'')+o[2],text:L(o[1]),'aria-pressed':String(choice===o[0]),onclick:function(){choice=o[0];msg='';err='';render()}}))});
+  box.appendChild(seg);
+  if(choice==='attending'){
+    box.appendChild(el('div',{class:'label',text:L('offQ')}));
+    var sl=el('div',{class:'slots'});
+    for(var k=0;k<G.slots;k++)(function(k){var on=off.indexOf(k)>=0;sl.appendChild(el('button',{type:'button',class:'slot'+(on?' off':''),'aria-pressed':String(on),onclick:function(){var i=off.indexOf(k);if(i>=0)off.splice(i,1);else off.push(k);off.sort(function(x,y){return x-y});msg='';render()}},[el('b',{text:L('round',{n:k+1})}),el('small',{text:slotTime(k)})]))})(k);
+    box.appendChild(sl);box.appendChild(el('div',{class:'help',text:offText(off)}));
+  }
+  if(err)box.appendChild(el('div',{class:'err',text:err}));
+  if(msg)box.appendChild(el('div',{class:'help',text:msg}));
+  box.appendChild(el('button',{class:'primary',type:'button',text:busy?L('saving'):L('save'),disabled:busy?'disabled':null,onclick:send}));
+  main.appendChild(box);
+}
+function send(){
+  if(!choice){err=L('pick');render();return}
+  if(choice==='attending'&&off.length>=G.slots){err=L('allOff');render();return}
+  busy=true;err='';render();
+  rpc('respond_gathering_web',{token:token,person:me.guest?null:me.id,guest:me.guest?me.name:null,guest_gender:me.guest?me.gender:null,answer:choice,unavailable:choice==='attending'?off:[]})
+    .then(function(){try{localStorage.setItem(memoKey,JSON.stringify(me))}catch(e){}
+      return rpc('gathering_by_token',{token:token})})
+    .then(function(g){if(g)G=g;busy=false;msg=L('saved');render()})
+    .catch(function(e){busy=false;err=trErr(e.message);render()});
+}
+load();
+})();
+</script>
+</body>
+</html>
