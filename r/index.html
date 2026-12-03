@@ -78,6 +78,7 @@ var T={
   closedMsg:['응답이 마감되었어요. 바꿀 일이 있으면 운영진에게 말해 주세요.','Answers are closed. Please contact the organizers.'],
   now:['지금 응답: {s}','Current answer: {s}'],
   dow:[['일','월','화','수','목','금','토'],['Sun','Mon','Tue','Wed','Thu','Fri','Sat']],
+  court:['코트 {n} {s}~{e}','Court {n} {s}–{e}'],
   store:['라켓메이트 앱 받기 (안드로이드)','Get the RacketMate app (Android)']
 };
 function L(k,v){var s=T[k][EN?1:0];if(v)for(var x in v)s=s.split('{'+x+'}').join(v[x]);return s}
@@ -111,6 +112,7 @@ function pickPerson(p,quiet){me=p;var a=answerOf(p);choice=a?a.status:'';off=a?(
 function fmtDate(d){var x=new Date(d+'T00:00:00');return EN?(T.dow[1][x.getDay()]+', '+x.toLocaleDateString('en',{month:'short',day:'numeric'})):((x.getMonth()+1)+'월 '+x.getDate()+'일 ('+T.dow[0][x.getDay()]+')')}
 function slotTime(k){var p=G.start.split(':'),m=(+p[0])*60+(+p[1])+k*G.game_minutes;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 function offText(list){return list.length?L('offL',{l:list.map(function(k){return L('round',{n:k+1})}).join('·')}):L('allOk')}
+function courtLine(){var ct=G.court_times||{};return Object.keys(ct).sort(function(a,b){return a-b}).map(function(c){return L('court',{n:c,s:ct[c].s,e:ct[c].e})}).join(' · ')}
 function nameOf(a){if(a.guest)return a.guest;var p=G.people.filter(function(x){return x.id===a.id})[0];return p?p.name:'?'}
 
 function render(){
@@ -122,6 +124,7 @@ function render(){
     el('span',{class:'chip '+st[1],text:L(st[0])}),
     el('div',{text:'📅 '+fmtDate(G.date)+' '+G.start+'~'+G.end}),
     el('div',{text:'⏱ '+L('game',{m:G.game_minutes,n:G.slots})}),
+    courtLine()?el('div',{text:'🎾 '+courtLine()}):null,
     G.place?el('div',{text:'📍 '+G.place}):null,
     G.deadline?el('div',{text:'⏰ '+L('deadline',{w:new Date(G.deadline).toLocaleString(EN?'en':'ko',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})})}):null,
     G.note?el('div',{class:'note',text:G.note}):null
