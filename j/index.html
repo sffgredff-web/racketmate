@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1D4F91">
+<title>라켓메이트 · 회원명부 등록</title>
+<style>
+:root{--court:#1D4F91;--ball:#D4EF3A;--ink:#0F1C2E;--mut:#4B5A6E;--bd:#E3E8F0;--bg:#F5F7FB;--bad:#C92A5A;--tint:#E7F0FF;--m:#2459A8;--f:#C2386B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+header{background:var(--court);color:#fff;padding:18px 18px 22px}
+header .brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;opacity:.85}
+header .ball{width:18px;height:18px;border-radius:50%;background:var(--ball)}
+header h1{margin:8px 0 2px;font-size:24px;line-height:1.3}
+header p{margin:0;opacity:.9;font-size:15px}
+main{max-width:560px;margin:0 auto;padding:14px 14px 60px;display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:18px;padding:16px;box-shadow:0 3px 10px rgba(15,28,46,.05)}
+.card h2{margin:0 0 6px;font-size:19px}
+input[type=text]{width:100%;min-height:54px;border:1px solid var(--bd);border-radius:12px;padding:0 14px;font-size:18px;background:#F8FAFD;color:var(--ink)}
+button{font:inherit;cursor:pointer}
+.label{font-weight:800;margin-top:16px;margin-bottom:8px;font-size:16px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:60px;border-radius:14px;border:1px solid var(--bd);background:#fff;font-size:19px;font-weight:800;color:var(--ink)}
+.seg button.on.m{background:var(--m);border-color:var(--m);color:#fff}
+.seg button.on.f{background:var(--f);border-color:var(--f);color:#fff}
+.primary{width:100%;min-height:60px;margin-top:18px;border:0;border-radius:14px;background:var(--court);color:#fff;font-size:19px;font-weight:800}
+.primary:disabled{opacity:.55}
+.help{font-size:15px;color:var(--mut);margin-top:8px}
+.err{color:var(--bad);font-weight:700;margin-top:10px}
+.ok{background:#ECF8EF;border-color:#CDEBD5}
+.ok h2{color:#1F7A3D}
+.link{background:none;border:0;color:var(--court);font-weight:700;text-decoration:underline;padding:12px 0 0;font-size:16px}
+.lvs{display:flex;flex-wrap:wrap;gap:6px}
+.lvs .lv{min-width:52px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--bd);background:#fff;font-size:16px;font-weight:800;color:var(--ink)}
+.lvs .lv.on{background:var(--court);border-color:var(--court);color:#fff}
+footer{text-align:center;font-size:13px;color:var(--mut);padding:10px}
+footer a{color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="ball"></span><span id="brand">라켓메이트</span></div><h1 id="title">…</h1><p id="club"></p></header>
+<main id="main"><div class="card" id="loading">…</div></main>
+<footer><a href="https://play.google.com/store/apps/details?id=com.racketmate.app" rel="noopener" id="store">라켓메이트 앱 받기 (안드로이드)</a></footer>
+<script>
+(function(){
+'use strict';
+var API='https://twgvccjvouzzgnukosjr.supabase.co/rest/v1/rpc/';
+var KEY='sb_publishable_6e-0hn-8kidE0-JT59qafg_z4EMI7L7';
+var EN=!/^ko/i.test(navigator.language||'ko');
+var T={
+  load:['불러오는 중…','Loading…'],bad:['링크가 올바르지 않거나 만료된 링크예요. 운영진에게 새 링크를 받아 주세요.','This link is not valid or has expired. Ask the organizers for a new one.'],
+  net:['연결이 불안정해요. 잠시 후 다시 시도해 주세요.','Connection problem. Please try again.'],
+  title:['회원명부 등록','Join the roster'],
+  intro:['이름과 성별만 적으면 돼요. 운영진이 확인하면 명부에 올라가요.','Just your name and gender. You join the roster once the organizers confirm.'],
+  name:['이름','Name'],namePh:['예) 김철수','e.g. Alex Kim'],gender:['성별','Gender'],male:['남','Male'],female:['여','Female'],
+  same:['나중에 앱에 가입할 때 같은 이름을 쓰면 기록이 그대로 이어져요.','Use the same name if you join the app later, and your records carry over.'],
+  send:['등록 신청','Send'],sending:['보내는 중…','Sending…'],
+  need:['이름과 성별을 넣어 주세요.','Enter your name and gender.'],
+  okT:['신청했어요','Request sent'],okB:['{name}님, 운영진이 확인하면 명부에 올라가요.','{name}, you will be on the roster once the organizers confirm.'],
+  pendT:['이미 신청돼 있어요','Already requested'],pendB:['{name}님은 운영진 확인을 기다리고 있어요.','{name} is waiting for the organizers to confirm.'],
+  exT:['이미 명부에 있어요','Already on the roster'],exB:['‘{name}’ 이름이 이미 명부에 있어요. 본인이 아니면 다른 이름(예: 이름 뒤에 숫자)으로 신청해 주세요.','"{name}" is already on the roster. If that is not you, use a different name.'],
+  again:['다른 사람 신청하기','Add someone else'],
+  level:['레벨 (모르면 비워 두세요)','Level (leave empty if unsure)'],none:['모름','Not sure'],
+  levelBad:['레벨을 {min}~{max} 사이로 적어 주세요.','Enter a level from {min} to {max}.'],
+  ntrp:['NTRP','NTRP'],utr:['UTR','UTR'],dupr:['DUPR','DUPR'],usatt:['USATT 레이팅','USATT rating'],kr_bu:['탁구 부수','Table tennis division'],kr_grade:['배드민턴 급수','Badminton grade'],
+  store:['라켓메이트 앱 받기 (안드로이드)','Get the RacketMate app (Android)']
+};
+function L(k,v){var s=T[k][EN?1:0];if(v)for(var x in v)s=s.split('{'+x+'}').join(v[x]);return s}
+function el(tag,attrs,kids){var e=document.createElement(tag);if(attrs)for(var a in attrs){if(attrs[a]==null)continue;if(a==='class')e.className=attrs[a];else if(a==='text')e.textContent=attrs[a];else if(a.slice(0,2)==='on')e.addEventListener(a.slice(2),attrs[a]);else e.setAttribute(a,attrs[a])}
+  (kids||[]).forEach(function(k){if(k)e.appendChild(typeof k==='string'?document.createTextNode(k):k)});return e}
+function rpc(name,body){return fetch(API+name,{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify(body)})
+  .then(function(r){return r.json().catch(function(){return null}).then(function(j){if(!r.ok)throw new Error((j&&j.message)||L('net'));return j})})}
+
+document.documentElement.lang=EN?'en':'ko';
+document.getElementById('brand').textContent=EN?'RacketMate':'라켓메이트';
+document.getElementById('store').textContent=L('store');
+document.getElementById('loading').textContent=L('load');
+document.getElementById('title').textContent=L('title');
+var token=(new URLSearchParams(location.search).get('t')||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+var main=document.getElementById('main');
+var name='',gender='',level='',busy=false,err='',done=null,scale=null;
+// Same scales as the app (src/lib/levels.ts): chips for fixed steps, a number box otherwise.
+function half(a,b){var o=[];for(var v=a;v<=b+1e-9;v+=0.5)o.push({v:v,l:v.toFixed(1)});return o}
+var SCALES={
+  ntrp:{min:1.5,max:7,dec:1,opts:half(1.5,7)},utr:{min:1,max:16.5,dec:2},dupr:{min:2,max:8,dec:3},usatt:{min:0,max:3500,dec:0},
+  kr_bu:{min:0,max:9,dec:0,opts:[0,1,2,3,4,5,6,7,8].map(function(n){return{v:n,l:EN?'Div '+n:n+'부'}}).concat([{v:9,l:EN?'Starter':'희망부'}])},
+  kr_grade:{min:1,max:6,dec:0,opts:[[6,'자강','Elite'],[5,'A급','A'],[4,'B급','B'],[3,'C급','C'],[2,'D급','D'],[1,'초심','Beginner']].map(function(x){return{v:x[0],l:EN?x[2]:x[1]}})}
+};
+function pickScale(sport,chosen){if(chosen&&SCALES[chosen])return chosen;if(sport==='tennis')return'ntrp';if(sport==='pickleball')return'dupr';if(sport==='badminton')return'kr_grade';if(sport==='table_tennis')return EN?'usatt':'kr_bu';return null}
+function levelValue(){if(!scale||level==='')return null;var s=SCALES[scale],n=Number(String(level).trim());if(!isFinite(n)||n<s.min||n>s.max)return NaN;return Number(n.toFixed(s.dec))}
+
+function render(){
+  main.textContent='';
+  if(done){
+    var key=done.result==='ok'?['okT','okB']:done.result==='pending'?['pendT','pendB']:['exT','exB'];
+    main.appendChild(el('div',{class:'card'+(done.result==='exists'?'':' ok')},[
+      el('h2',{text:L(key[0])}),el('div',{class:'help',text:L(key[1],{name:done.name})}),
+      done.result==='exists'?null:el('div',{class:'help',text:L('same')}),
+      el('button',{class:'link',text:L('again'),onclick:function(){done=null;name='';gender='';level='';err='';render()}})]));
+    return;
+  }
+  var input=el('input',{type:'text',maxlength:'30',autocomplete:'name',placeholder:L('namePh'),'aria-label':L('name')});
+  input.value=name;
+  input.addEventListener('input',function(){name=input.value;btn.disabled=busy||!name.trim()||!gender});
+  function gbtn(v,cls,label){return el('button',{type:'button',class:cls+(gender===v?' on':''),'aria-pressed':gender===v?'true':'false',text:label,onclick:function(){gender=v;render()}})}
+  var btn=el('button',{class:'primary',type:'button',text:busy?L('sending'):L('send'),onclick:send});
+  btn.disabled=busy||!name.trim()||!gender;
+  main.appendChild(el('div',{class:'card'},[
+    el('div',{class:'help',text:L('intro')}),
+    el('div',{class:'label',text:L('name')}),input,
+    el('div',{class:'label',text:L('gender')}),el('div',{class:'seg'},[gbtn('M','m',L('male')),gbtn('F','f',L('female'))]),
+    levelBlock(),
+    el('div',{class:'help',text:L('same')}),
+    err?el('div',{class:'err',role:'alert',text:err}):null,btn]));
+}
+function levelBlock(){
+  if(!scale)return null;var s=SCALES[scale];
+  var head=el('div',{class:'label',text:L(scale)+' · '+L('level')});
+  if(s.opts){
+    var b=function(v,l){var on=String(level)===String(v);return el('button',{type:'button',class:'lv'+(on?' on':''),'aria-pressed':on?'true':'false',text:l,onclick:function(){level=v;render()}})};
+    return el('div',null,[head,el('div',{class:'lvs'},[b('',L('none'))].concat(s.opts.map(function(o){return b(o.v,o.l)})))]);
+  }
+  var inp=el('input',{type:'text',inputmode:'decimal',maxlength:'8','aria-label':L(scale),placeholder:L('none')});inp.value=level;
+  inp.addEventListener('input',function(){level=inp.value});
+  return el('div',null,[head,inp]);
+}
+function send(){
+  var clean=name.trim().replace(/\s+/g,' ');
+  if(!clean||!gender){err=L('need');render();return}
+  var lv=levelValue();if(lv!==lv){var sc=SCALES[scale];err=L('levelBad',{min:sc.min,max:sc.max});render();return}
+  busy=true;err='';render();
+  var body={token:token,name:clean,gender:gender};if(lv!==null)body.level=lv;
+  rpc('submit_roster_signup',body).then(function(r){busy=false;done={result:r,name:clean};render()})
+    .catch(function(e){busy=false;err=e.message||L('net');render()});
+}
+if(!token){main.textContent='';main.appendChild(el('div',{class:'card',text:L('bad')}));return}
+rpc('roster_signup_info',{token:token}).then(function(info){
+  if(!info){main.textContent='';main.appendChild(el('div',{class:'card',text:L('bad')}));return}
+  document.getElementById('club').textContent=info.club;
+  scale=pickScale(info.sport,info.scale);
+  document.title=(EN?'RacketMate · ':'라켓메이트 · ')+info.club;
+  render();
+}).catch(function(){main.textContent='';main.appendChild(el('div',{class:'card',text:L('net')}))});
+})();
+</script>
+</body>
+</html>
